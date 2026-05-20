@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<!--
+  DairyDost v1.0 — Supabase Edition
+  Supabase URL: https://gzsqbqzmmmbvkbrhjern.supabase.co
+  Deploy: Cloudflare Pages — upload this single file
+-->
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="theme-color" content="#1A56DB" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DairyDost" />
+  <title>DairyDost 🥛</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&family=Noto+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --blue: #1A56DB;
+      --blue-light: #EBF0FD;
+      --blue-dark: #1347C0;
+      --saffron: #F97316;
+      --saffron-light: #FFF3E8;
+      --green: #16A34A;
+      --green-light: #DCFCE7;
+      --amber: #F59E0B;
+      --amber-light: #FEF3C7;
+      --red: #EF4444;
+      --red-light: #FEE2E2;
+      --gray-50: #F9FAFB;
+      --gray-100: #F3F4F6;
+      --gray-200: #E5E7EB;
+      --gray-400: #9CA3AF;
+      --gray-600: #4B5563;
+      --gray-800: #1F2937;
+      --white: #FFFFFF;
+      --wa-green: #25D366;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --nav-height: 64px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: 'Noto Sans', 'Baloo 2', sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    #app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--gray-50); position: relative; overflow-x: hidden; }
+
+    /* Loading Screen */
+    #loading-screen {
+      position: fixed; inset: 0; background: var(--white);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 9999; max-width: 480px; margin: 0 auto;
+    }
+    #loading-screen.hide { display: none; }
+    .loading-emoji { font-size: 64px; margin-bottom: 16px; animation: bounce 1s ease infinite alternate; }
+    .loading-title { font-family: 'Baloo 2', sans-serif; font-size: 28px; font-weight: 800; color: var(--blue); margin-bottom: 8px; }
+    .loading-sub { font-size: 13px; color: var(--gray-400); }
+    .loading-spinner {
+      width: 36px; height: 36px; border: 3px solid var(--blue-light);
+      border-top-color: var(--blue); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin-top: 24px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 16px; left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--gray-800); color: var(--white);
+      padding: 10px 20px; border-radius: 24px;
+      font-size: 13px; font-weight: 500; z-index: 9999;
+      transition: transform 0.3s ease; white-space: nowrap; max-width: 320px;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.error { background: var(--red); }
+
+    /* Screens */
+    .screen { display: none; padding-bottom: calc(var(--nav-height) + 16px); min-height: 100vh; animation: fadeIn 0.15s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Top Header */
+    .top-header { background: var(--white); padding: 16px 16px 12px; border-bottom: 1px solid var(--gray-200); position: sticky; top: 0; z-index: 100; }
+    .top-header h1 { font-family: 'Baloo 2', sans-serif; font-size: 20px; font-weight: 700; color: var(--blue); }
+    .header-row { display: flex; align-items: center; justify-content: space-between; }
+    .settings-btn { background: var(--gray-100); border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .settings-btn:active { background: var(--gray-200); }
+
+    /* Bottom Nav */
+    #bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; height: var(--nav-height); background: var(--white); border-top: 1px solid var(--gray-200); display: flex; z-index: 200; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; border: none; background: transparent; padding: 8px 4px; -webkit-tap-highlight-color: transparent; }
+    .nav-item:active { opacity: 0.7; }
+    .nav-icon { font-size: 22px; line-height: 1; }
+    .nav-label { font-size: 10px; font-weight: 600; color: var(--gray-400); font-family: 'Baloo 2', sans-serif; }
+    .nav-item.active .nav-label { color: var(--blue); }
+
+    .content { padding: 16px; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: var(--radius-sm); font-family: 'Baloo 2', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer; min-height: 48px; padding: 10px 16px; transition: transform 0.1s, opacity 0.1s; width: 100%; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); color: var(--white); }
+    .btn-primary:active { background: var(--blue-dark); }
+    .btn-secondary { background: var(--white); color: var(--blue); border: 1.5px solid var(--blue); }
+    .btn-danger { background: var(--red); color: var(--white); }
+    .btn-wa { background: var(--wa-green); color: var(--white); }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12px; width: auto; }
+    .btn-icon { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
+
+    /* Forms */
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; font-family: 'Baloo 2', sans-serif; }
+    .form-input { width: 100%; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); padding: 12px 14px; font-family: 'Noto Sans', sans-serif; font-size: 14px; color: var(--gray-800); background: var(--white); min-height: 48px; transition: border-color 0.15s; -webkit-appearance: none; }
+    .form-input:focus { outline: none; border-color: var(--blue); }
+    .form-error { color: var(--red); font-size: 12px; margin-top: 4px; display: none; }
+    .form-error.show { display: block; }
+    select.form-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239CA3AF' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; appearance: none; }
+
+    /* Search */
+    .search-bar { position: relative; margin-bottom: 12px; }
+    .search-bar input { padding-left: 40px; }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--gray-400); }
+
+    /* FAB */
+    .fab { position: fixed; bottom: calc(var(--nav-height) + 16px); right: 16px; width: 56px; height: 56px; background: var(--saffron); color: var(--white); border: none; border-radius: 50%; font-size: 28px; cursor: pointer; box-shadow: 0 4px 16px rgba(249,115,22,0.4); display: flex; align-items: center; justify-content: center; z-index: 150; transition: transform 0.15s; }
+    .fab:active { transform: scale(0.93); }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 500; align-items: flex-end; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--white); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; padding: 20px 16px 32px; animation: slideModal 0.25s ease; }
+    @keyframes slideModal { from { transform: translateY(60px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .modal-title { font-family: 'Baloo 2', sans-serif; font-size: 18px; font-weight: 700; color: var(--gray-800); }
+    .modal-close { background: var(--gray-100); border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* Home */
+    .greeting { font-family: 'Baloo 2', sans-serif; font-size: 18px; font-weight: 700; color: var(--gray-800); margin-bottom: 4px; }
+    .greeting-date { font-size: 12px; color: var(--gray-400); margin-bottom: 16px; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .summary-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 14px; }
+    .summary-card.full { grid-column: 1 / -1; }
+    .summary-label { font-size: 11px; font-weight: 600; color: var(--gray-400); margin-bottom: 4px; line-height: 1.3; font-family: 'Baloo 2', sans-serif; }
+    .summary-value { font-family: 'Baloo 2', sans-serif; font-size: 28px; font-weight: 800; color: var(--blue); word-break: break-all; }
+    .summary-value.saffron { color: var(--saffron); }
+    .summary-value.green { color: var(--green); }
+    .unit { font-size: 13px; font-weight: 600; color: var(--gray-400); margin-left: 2px; }
+    .quick-actions { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .motivational { text-align: center; font-size: 13px; color: var(--gray-400); font-style: italic; padding: 12px 8px; border-top: 1px solid var(--gray-200); }
+
+    /* Customer List */
+    .customer-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; animation: slideUp 0.2s ease; }
+    .customer-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--blue-light); color: var(--blue); font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .customer-info { flex: 1; min-width: 0; }
+    .customer-name { font-family: 'Baloo 2', sans-serif; font-size: 15px; font-weight: 700; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .customer-detail { font-size: 12px; color: var(--gray-600); margin-top: 2px; }
+    .customer-tags { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+    .tag { background: var(--blue-light); color: var(--blue); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; font-family: 'Baloo 2', sans-serif; }
+    .tag.saffron { background: var(--saffron-light); color: var(--saffron); }
+    .customer-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: flex-start; }
+
+    /* Delivery */
+    .progress-bar-wrap { background: var(--gray-200); border-radius: 100px; height: 10px; margin: 8px 0 4px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--saffron)); border-radius: 100px; transition: width 0.4s ease; }
+    .progress-label { font-size: 12px; color: var(--gray-600); text-align: right; margin-bottom: 14px; }
+    .delivery-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 14px; margin-bottom: 10px; animation: slideUp 0.2s ease; }
+    .delivery-card.chhutti { opacity: 0.55; border: 1.5px dashed var(--amber); }
+    .delivery-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .delivery-name { font-family: 'Baloo 2', sans-serif; font-size: 15px; font-weight: 700; }
+    .delivery-qty { font-size: 12px; color: var(--gray-600); }
+    .delivery-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+    .del-btn { flex: 1; min-width: 80px; border: none; border-radius: var(--radius-sm); padding: 8px 4px; font-family: 'Baloo 2', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; min-height: 40px; transition: transform 0.1s, background 0.15s; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .del-btn:active { transform: scale(0.96); }
+    .del-btn.subah { background: var(--gray-100); color: var(--gray-600); }
+    .del-btn.subah.done { background: var(--green-light); color: var(--green); }
+    .del-btn.shaam { background: var(--gray-100); color: var(--gray-600); }
+    .del-btn.shaam.done { background: var(--green-light); color: var(--green); }
+    .del-btn.chhutti-btn { background: var(--gray-100); color: var(--gray-600); }
+    .del-btn.chhutti-btn.active { background: var(--amber-light); color: var(--amber); }
+    .qty-adjust { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--gray-600); flex-wrap: wrap; }
+    .qty-adjust input { width: 60px; border: 1.5px solid var(--gray-200); border-radius: 6px; padding: 4px 8px; font-size: 13px; text-align: center; }
+
+    /* Hisaab */
+    .month-selector { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .month-btn { background: var(--gray-100); border: none; border-radius: var(--radius-sm); padding: 8px 12px; font-size: 20px; cursor: pointer; min-height: 44px; }
+    .month-label { flex: 1; text-align: center; font-family: 'Baloo 2', sans-serif; font-size: 16px; font-weight: 700; color: var(--gray-800); }
+    .hisaab-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 14px; margin-bottom: 10px; animation: slideUp 0.2s ease; }
+    .hisaab-name { font-family: 'Baloo 2', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    .hisaab-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
+    .hisaab-row .label { color: var(--gray-600); }
+    .hisaab-row .value { font-weight: 600; color: var(--gray-800); }
+    .balance-row { display: flex; justify-content: space-between; align-items: center; background: var(--red-light); border-radius: var(--radius-sm); padding: 8px 12px; margin: 8px 0; }
+    .balance-row .label { font-weight: 700; color: var(--red); font-size: 13px; }
+    .balance-row .value { font-family: 'Baloo 2', sans-serif; font-size: 18px; font-weight: 800; color: var(--red); word-break: break-all; }
+    .balance-row.paid { background: var(--green-light); }
+    .balance-row.paid .label, .balance-row.paid .value { color: var(--green); }
+    .hisaab-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .monthly-summary { background: var(--blue); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+    .ms-title { font-family: 'Baloo 2', sans-serif; color: rgba(255,255,255,0.8); font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+    .ms-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .ms-row .ml { color: rgba(255,255,255,0.8); font-size: 13px; }
+    .ms-row .mv { font-family: 'Baloo 2', sans-serif; font-weight: 700; color: var(--white); font-size: 15px; word-break: break-all; }
+
+    /* Payment history */
+    .payment-history { margin-top: 8px; }
+    .payment-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--gray-100); font-size: 12px; }
+    .payment-item .p-amt { font-weight: 700; color: var(--green); font-family: 'Baloo 2', sans-serif; }
+    .payment-item .p-note { color: var(--gray-400); }
+    .payment-item .p-del { background: none; border: none; color: var(--red); cursor: pointer; font-size: 14px; padding: 2px 6px; }
+
+    /* Settings */
+    .settings-section { margin-bottom: 20px; }
+    .settings-section h3 { font-family: 'Baloo 2', sans-serif; font-size: 14px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+    .referral-code { background: var(--blue-light); border-radius: var(--radius-sm); padding: 12px; text-align: center; margin: 10px 0; }
+    .referral-code .code { font-family: 'Baloo 2', sans-serif; font-size: 24px; font-weight: 800; color: var(--blue); letter-spacing: 4px; }
+    .referral-note { font-size: 12px; color: var(--gray-600); text-align: center; margin-top: 6px; }
+
+    /* Onboarding */
+    #onboarding { display: none; position: fixed; inset: 0; background: var(--white); z-index: 900; max-width: 480px; margin: 0 auto; overflow-y: auto; }
+    #onboarding.show { display: block; }
+    .onboarding-inner { padding: 40px 24px 32px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .onboarding-emoji { font-size: 72px; margin-bottom: 16px; animation: bounce 1s ease infinite alternate; }
+    .onboarding-title { font-family: 'Baloo 2', sans-serif; font-size: 28px; font-weight: 800; color: var(--blue); text-align: center; margin-bottom: 6px; }
+    .onboarding-sub { font-size: 14px; color: var(--gray-400); text-align: center; margin-bottom: 32px; }
+    .onboarding-form { width: 100%; max-width: 360px; }
+
+    /* Empty State */
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--gray-400); }
+    .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; margin-bottom: 16px; }
+
+    .divider { height: 1px; background: var(--gray-200); margin: 12px 0; }
+
+    /* Skeleton loader */
+    .skeleton { background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 50%, var(--gray-100) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: var(--radius-sm); height: 20px; margin-bottom: 8px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loading-emoji">🥛</div>
+    <div class="loading-title">DairyDost</div>
+    <div class="loading-sub">Connecting...</div>
+    <div class="loading-spinner"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- ONBOARDING -->
+  <div id="onboarding">
+    <div class="onboarding-inner">
+      <div class="onboarding-emoji">🥛</div>
+      <div class="onboarding-title">DairyDost</div>
+      <div class="onboarding-sub">Apne doodh ki dukaan ka pura hisaab — ek jagah</div>
+      <div class="onboarding-form">
+        <div class="form-group">
+          <label class="form-label">Aapka Naam 👤</label>
+          <input type="text" id="ob-name" class="form-input" placeholder="जैसे: रमेश दूधवाले" />
+          <div class="form-error" id="ob-name-err">Naam likhna zaroori hai</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number 📱</label>
+          <input type="tel" id="ob-phone" class="form-input" placeholder="10 अंकों का नंबर" maxlength="10" />
+          <div class="form-error" id="ob-phone-err">Sahi 10 digit ka phone number dalein</div>
+        </div>
+        <button class="btn btn-primary" id="ob-btn" onclick="saveOnboarding()">शुरू करें 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="top-header">
+      <div class="header-row">
+        <h1>🥛 DairyDost</h1>
+        <button class="settings-btn" onclick="openSettings()">⚙️</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="greeting" id="home-greeting">Namaste! 🙏</div>
+      <div class="greeting-date" id="home-date"></div>
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="summary-label">🥛 Aaj ki Delivery</div>
+          <div class="summary-value" id="dash-litres">0<span class="unit">L</span></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">👥 Active Grahak</div>
+          <div class="summary-value green" id="dash-customers">0</div>
+        </div>
+        <div class="summary-card full">
+          <div class="summary-label">💰 Is Mahine ki Pending Rakam</div>
+          <div class="summary-value saffron" id="dash-pending">₹0</div>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <button class="btn btn-primary" onclick="goToTab('delivery')">🚴 Delivery Shuru Karo</button>
+        <button class="btn btn-secondary" onclick="goToTab('hisaab')">📋 Bill Dekhein</button>
+      </div>
+      <div class="motivational" id="motivational-quote"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: GRAHAK -->
+  <div id="screen-grahak" class="screen">
+    <div class="top-header">
+      <div class="header-row">
+        <h1>👥 Grahak</h1>
+        <span id="customer-count-badge" style="font-size:13px;color:var(--gray-400);font-family:'Baloo 2',sans-serif;font-weight:600;"></span>
+      </div>
+      <div class="search-bar" style="margin-top:10px;margin-bottom:0;">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="customer-search" class="form-input" placeholder="नाम से ढूंढें..." oninput="filterCustomers()" />
+      </div>
+    </div>
+    <div class="content" id="customer-list"></div>
+    <button class="fab" onclick="openAddCustomer()">+</button>
+  </div>
+
+  <!-- SCREEN 3: DELIVERY -->
+  <div id="screen-delivery" class="screen">
+    <div class="top-header">
+      <h1>🥛 Aaj ki Delivery</h1>
+      <div style="margin-top:6px;font-size:14px;font-family:'Baloo 2',sans-serif;font-weight:600;" id="delivery-date-label"></div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="delivery-progress" style="width:0%"></div>
+      </div>
+      <div class="progress-label" id="delivery-progress-label">0 / 0 done</div>
+    </div>
+    <div class="content">
+      <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="copyTomorrow()">📋 Kal ke liye Copy Karo</button>
+      <div id="delivery-list"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: HISAAB -->
+  <div id="screen-hisaab" class="screen">
+    <div class="top-header">
+      <h1>📊 Hisaab</h1>
+      <div class="month-selector" style="margin-top:10px;">
+        <button class="month-btn" onclick="changeMonth(-1)">◀</button>
+        <div class="month-label" id="hisaab-month-label"></div>
+        <button class="month-btn" onclick="changeMonth(1)">▶</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="monthly-summary" id="monthly-summary-card"></div>
+      <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="exportSummary()">📤 Summary Export Karo</button>
+      <div id="hisaab-list"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottom-nav">
+    <button class="nav-item active" data-tab="home" onclick="goToTab('home')"><span class="nav-icon">🏠</span><span class="nav-label">Home</span></button>
+    <button class="nav-item" data-tab="grahak" onclick="goToTab('grahak')"><span class="nav-icon">👥</span><span class="nav-label">Grahak</span></button>
+    <button class="nav-item" data-tab="delivery" onclick="goToTab('delivery')"><span class="nav-icon">🥛</span><span class="nav-label">Delivery</span></button>
+    <button class="nav-item" data-tab="hisaab" onclick="goToTab('hisaab')"><span class="nav-icon">📊</span><span class="nav-label">Hisaab</span></button>
+  </nav>
+
+  <!-- ADD/EDIT CUSTOMER MODAL -->
+  <div class="modal-overlay" id="customer-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="customer-modal-title">नया ग्राहक जोड़ें</div>
+        <button class="modal-close" onclick="closeCustomerModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">नाम (Naam) *</label>
+        <input type="text" id="c-name" class="form-input" placeholder="ग्राहक का नाम" />
+        <div class="form-error" id="c-name-err">Naam likhna zaroori hai</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number 📱</label>
+        <input type="tel" id="c-phone" class="form-input" placeholder="10 अंक" maxlength="10" />
+        <div class="form-error" id="c-phone-err">Sahi phone number dalein</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">गली / मोहल्ला (Area)</label>
+        <input type="text" id="c-area" class="form-input" placeholder="जैसे: गांधी नगर" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">☀️ सुबह दूध (L)</label>
+          <input type="number" id="c-subah" class="form-input" placeholder="0" min="0" step="0.5" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">🌙 शाम दूध (L)</label>
+          <input type="number" id="c-shaam" class="form-input" placeholder="0" min="0" step="0.5" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">💰 Rate (₹ per litre) *</label>
+        <input type="number" id="c-rate" class="form-input" placeholder="जैसे: 60" min="0" step="0.5" />
+        <div class="form-error" id="c-rate-err">Rate zaroori hai</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">🏖️ छुट्टी का दिन</label>
+        <select id="c-off" class="form-input">
+          <option value="">कोई नहीं</option>
+          <option value="Monday">सोमवार</option>
+          <option value="Tuesday">मंगलवार</option>
+          <option value="Wednesday">बुधवार</option>
+          <option value="Thursday">गुरुवार</option>
+          <option value="Friday">शुक्रवार</option>
+          <option value="Saturday">शनिवार</option>
+          <option value="Sunday">रविवार</option>
+        </select>
+      </div>
+      <input type="hidden" id="c-edit-id" />
+      <button class="btn btn-primary" id="save-customer-btn" onclick="saveCustomer()">ग्राहक सेव करें ✅</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">⚙️ Settings</div>
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="settings-section">
+        <h3>Profile</h3>
+        <div class="form-group">
+          <label class="form-label">आपका नाम</label>
+          <input type="text" id="s-name" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" id="s-phone" class="form-input" maxlength="10" />
+        </div>
+        <button class="btn btn-primary" style="margin-bottom:8px;" onclick="saveProfile()">Profile Save Karein ✅</button>
+      </div>
+      <div class="divider"></div>
+      <div class="settings-section">
+        <h3>🤝 Referral</h3>
+        <div class="referral-code">
+          <div style="font-size:12px;color:var(--gray-600);margin-bottom:4px;">Aapka Referral Code</div>
+          <div class="code" id="referral-code-display">------</div>
+        </div>
+        <div class="referral-note">Jab aapka dost join kare, humse WhatsApp pe batayein 🙏</div>
+        <button class="btn btn-wa" style="margin-top:10px;" onclick="shareReferral()">💬 Kisi aur Doodhiye ko Batayein</button>
+      </div>
+      <div class="divider"></div>
+      <div class="settings-section">
+        <h3>App Info</h3>
+        <div style="font-size:12px;color:var(--gray-400);">DairyDost v1.0 · Made with ❤️ for Indian Milkmen</div>
+        <div style="font-size:11px;color:var(--green);margin-top:4px;">☁️ Data cloud mein safe hai</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT MODAL -->
+  <div class="modal-overlay" id="payment-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">💰 Payment Mili</div>
+        <button class="modal-close" onclick="closePaymentModal()">✕</button>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:700;" id="payment-modal-name"></div>
+        <div style="font-size:13px;color:var(--gray-600);margin-top:4px;">Kitni rakam mili aaj?</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount (₹)</label>
+        <input type="number" id="payment-amount" class="form-input" placeholder="जैसे: 500" min="1" />
+        <div class="form-error" id="payment-err">Sahi amount dalein</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note (optional)</label>
+        <input type="text" id="payment-note" class="form-input" placeholder="जैसे: Cash mila, UPI aaya" />
+      </div>
+      <!-- Payment history for this customer this month -->
+      <div id="payment-history-section" style="margin-bottom:12px;"></div>
+      <button class="btn btn-primary" id="save-payment-btn" onclick="savePaymentEntry()">Payment Save Karein ✅</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =============================================
+   SUPABASE CONFIG
+============================================= */
+const SUPABASE_URL = 'https://gzsqbqzmmmbvkbrhjern.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd6c3FicXptbW1idmticmhqZXJuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyNTk3MTIsImV4cCI6MjA5NDgzNTcxMn0.pGSmstyhz0x_I-8S61egG6OD64H7fmC8MHLSYMyqlII';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* =============================================
+   GLOBAL STATE
+============================================= */
+let profile = { naam: '', phone: '' };
+let currentTab = 'home';
+let hisaabMonth = new Date();
+let editingCustomerId = null;
+let payingCustomerId = null;
+let allCustomers = [];
+let deliveryData = {};
+let deliveryCustomers = [];
+
+/* =============================================
+   DATA SERVICE — Supabase
+   Bug fix: payments are individual entries (not cumulative)
+   Multiply bug = GONE because each payment is a separate row
+============================================= */
+const DS = {
+
+  // --- PROFILE ---
+  async getProfile() {
+    const { data } = await sb.from('profiles').select('*').eq('id', 'main').single();
+    return data;
+  },
+  async saveProfile(data) {
+    await sb.from('profiles').upsert({ id: 'main', naam: data.naam, phone: data.phone });
+  },
+
+  // --- CUSTOMERS ---
+  async getCustomers() {
+    const { data, error } = await sb.from('customers').select('*').eq('active', true).order('created_at');
+    if (error) throw error;
+    return data || [];
+  },
+  async saveCustomer(customer) {
+    if (customer.id) {
+      const { id, ...rest } = customer;
+      const { data, error } = await sb.from('customers').update(rest).eq('id', id).select().single();
+      if (error) throw error;
+      return data;
+    } else {
+      const { data, error } = await sb.from('customers').insert(customer).select().single();
+      if (error) throw error;
+      return data;
+    }
+  },
+  async deleteCustomer(id) {
+    await sb.from('customers').update({ active: false }).eq('id', id);
+  },
+
+  // --- DELIVERIES ---
+  todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  },
+  async getDeliveries(dateKey) {
+    dateKey = dateKey || this.todayKey();
+    const { data } = await sb.from('deliveries').select('*').eq('date_key', dateKey);
+    const result = {};
+    (data || []).forEach(d => { result[d.customer_id] = d; });
+    return result;
+  },
+  async saveDelivery(dateKey, customerId, payload) {
+    dateKey = dateKey || this.todayKey();
+    await sb.from('deliveries').upsert({
+      customer_id: customerId,
+      date_key: dateKey,
+      subah: payload.subah || false,
+      shaam: payload.shaam || false,
+      subah_qty: payload.subah_qty || 0,
+      shaam_qty: payload.shaam_qty || 0,
+      chhutti: payload.chhutti || false
+    }, { onConflict: 'customer_id,date_key' });
+  },
+
+  // --- PAYMENTS (individual entries — no multiply bug) ---
+  async getPayments(monthKey) {
+    // Returns array of payment rows for this month
+    const { data } = await sb.from('payments').select('*').eq('month_key', monthKey).order('created_at');
+    return data || [];
+  },
+  async addPayment(monthKey, customerId, paid, note) {
+    // Each payment = separate row. No accumulation bug.
+    const { error } = await sb.from('payments').insert({
+      customer_id: customerId,
+      month_key: monthKey,
+      paid: paid,
+      note: note || ''
+    });
+    if (error) throw error;
+  },
+  async deletePayment(paymentId) {
+    await sb.from('payments').delete().eq('id', paymentId);
+  },
+
+  // --- MONTHLY TOTALS ---
+  async getMonthDeliveries(year, month) {
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startKey = `${year}-${String(month+1).padStart(2,'0')}-01`;
+    const endKey = `${year}-${String(month+1).padStart(2,'0')}-${String(daysInMonth).padStart(2,'0')}`;
+    const { data } = await sb.from('deliveries').select('*').gte('date_key', startKey).lte('date_key', endKey);
+    const result = {};
+    (data || []).forEach(d => {
+      if (!result[d.customer_id]) result[d.customer_id] = { litres: 0 };
+      if (!d.chhutti) result[d.customer_id].litres += (d.subah_qty || 0) + (d.shaam_qty || 0);
+    });
+    return result;
+  }
+};
+
+/* =============================================
+   UTILITIES
+============================================= */
+let toastTimer = null;
+function showToast(msg, isError = false, duration = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (isError ? ' error' : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', duration);
+}
+function showError(id, msg) { const el = document.getElementById(id); if (el) { el.textContent = msg; el.classList.add('show'); } }
+function clearError(id) { const el = document.getElementById(id); if (el) el.classList.remove('show'); }
+function clearErrors(...ids) { ids.forEach(clearError); }
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = loading;
+  if (loading) btn.dataset.orig = btn.textContent, btn.textContent = '⏳ Saving...';
+  else btn.textContent = btn.dataset.orig || btn.textContent;
+}
+function formatRupees(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+function formatLitres(n) { if (!n) return '0 L'; return parseFloat(n).toFixed(1).replace(/\.0$/, '') + ' L'; }
+function escHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+const hindiDays = ['Ravivaar','Somvaar','Mangalvaar','Budhvaar','Guruvaar','Shukravaar','Shanivaar'];
+const hindiMonthNames = ['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्तूबर','नवंबर','दिसंबर'];
+function getHindiDate(date) { const d = date || new Date(); return `${d.getDate()} ${hindiMonthNames[d.getMonth()]}, ${d.getFullYear()} — ${hindiDays[d.getDay()]}`; }
+function getMonthLabel(date) { return `${hindiMonthNames[date.getMonth()]} ${date.getFullYear()}`; }
+function monthKey(date) { const d = date || new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+
+const quotes = ['हर बूँद मेहनत की गिनती होती है। 💪','सुबह जल्दी उठो, भाग्य जल्दी मिलता है। 🌅','आपकी सेवा से गाँव का दूध मिठा है। 🥛','कोशिश करने वालों की हार नहीं होती। ✨','एक-एक ग्राहक, एक-एक क़दम आगे। 🚀'];
+
+/* =============================================
+   TAB NAVIGATION
+============================================= */
+function goToTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  currentTab = tab;
+  if (tab === 'home') renderHome();
+  if (tab === 'grahak') renderCustomers();
+  if (tab === 'delivery') renderDelivery();
+  if (tab === 'hisaab') renderHisaab();
+}
+
+/* =============================================
+   ONBOARDING
+============================================= */
+function showOnboarding() { document.getElementById('onboarding').classList.add('show'); }
+function hideOnboarding() { document.getElementById('onboarding').classList.remove('show'); }
+
+async function saveOnboarding() {
+  const naam = document.getElementById('ob-name').value.trim();
+  const phone = document.getElementById('ob-phone').value.trim();
+  clearErrors('ob-name-err','ob-phone-err');
+  let valid = true;
+  if (!naam) { showError('ob-name-err', 'Naam likhna zaroori hai'); valid = false; }
+  if (!/^\d{10}$/.test(phone)) { showError('ob-phone-err', 'Sahi 10 digit ka number dalein'); valid = false; }
+  if (!valid) return;
+  setLoading('ob-btn', true);
+  try {
+    await DS.saveProfile({ naam, phone });
+    profile = { naam, phone };
+    hideOnboarding();
+    renderHome();
+    showToast('Swagat hai, ' + naam + ' ji! 🙏');
+  } catch(e) {
+    showToast('Connection error. Try again.', true);
+  } finally {
+    setLoading('ob-btn', false);
+  }
+}
+
+/* =============================================
+   HOME SCREEN
+============================================= */
+async function renderHome() {
+  document.getElementById('home-greeting').textContent = `Namaste, ${profile.naam || 'Doodhiye'} ji! 🙏`;
+  document.getElementById('home-date').textContent = getHindiDate();
+  const dayIdx = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+  document.getElementById('motivational-quote').textContent = quotes[dayIdx % quotes.length];
+
+  try {
+    const customers = await DS.getCustomers();
+    document.getElementById('dash-customers').textContent = customers.length;
+
+    const deliveries = await DS.getDeliveries();
+    let totalLitres = 0;
+    customers.forEach(c => {
+      const d = deliveries[c.id];
+      if (d && !d.chhutti) totalLitres += (d.subah_qty || 0) + (d.shaam_qty || 0);
+    });
+    document.getElementById('dash-litres').innerHTML = `${parseFloat(totalLitres).toFixed(1)}<span class="unit">L</span>`;
+
+    const mk = monthKey();
+    const payments = await DS.getPayments(mk);
+    const monthDels = await DS.getMonthDeliveries(new Date().getFullYear(), new Date().getMonth());
+    let totalBill = 0, totalPaid = 0;
+    customers.forEach(c => {
+      const litres = monthDels[c.id]?.litres || 0;
+      totalBill += litres * (c.rate || 0);
+    });
+    payments.forEach(p => { totalPaid += p.paid || 0; });
+    document.getElementById('dash-pending').textContent = formatRupees(Math.max(0, totalBill - totalPaid));
+  } catch(e) {
+    showToast('Data load nahi hua ⚠️', true);
+  }
+}
+
+/* =============================================
+   CUSTOMER SCREEN
+============================================= */
+async function renderCustomers() {
+  document.getElementById('customer-list').innerHTML = '<div class="skeleton" style="height:80px;margin-bottom:10px;"></div><div class="skeleton" style="height:80px;margin-bottom:10px;"></div>';
+  try {
+    allCustomers = await DS.getCustomers();
+    displayCustomerList(allCustomers);
+    document.getElementById('customer-count-badge').textContent = allCustomers.length + ' ग्राहक';
+  } catch(e) {
+    showToast('Grahak load nahi hue ⚠️', true);
+  }
+}
+
+function displayCustomerList(customers) {
+  const list = document.getElementById('customer-list');
+  if (customers.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">👥</div><p>कोई ग्राहक नहीं। नया ग्राहक जोड़ें!</p></div>`;
+    return;
+  }
+  list.innerHTML = customers.map(c => `
+    <div class="customer-card">
+      <div class="customer-avatar">${(c.naam||'?')[0].toUpperCase()}</div>
+      <div class="customer-info">
+        <div class="customer-name">${escHtml(c.naam)}</div>
+        <div class="customer-detail">📍 ${escHtml(c.area||'Area nahi diya')} &nbsp;|&nbsp; 📱 ${c.phone||'--'}</div>
+        <div class="customer-tags">
+          ${c.subah ? `<span class="tag">☀️ ${c.subah}L</span>` : ''}
+          ${c.shaam ? `<span class="tag">🌙 ${c.shaam}L</span>` : ''}
+          <span class="tag saffron">₹${c.rate||0}/L</span>
+          ${c.off_day ? `<span class="tag">🏖️ ${c.off_day}</span>` : ''}
+        </div>
+      </div>
+      <div class="customer-actions">
+        <button class="btn btn-icon btn-secondary" onclick="openEditCustomer('${c.id}')">✏️</button>
+        <button class="btn btn-icon btn-danger" onclick="confirmDeleteCustomer('${c.id}','${escHtml(c.naam)}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function filterCustomers() {
+  const q = document.getElementById('customer-search').value.toLowerCase().trim();
+  displayCustomerList(q ? allCustomers.filter(c => (c.naam||'').toLowerCase().includes(q)) : allCustomers);
+}
+
+function openAddCustomer() {
+  editingCustomerId = null;
+  document.getElementById('customer-modal-title').textContent = 'नया ग्राहक जोड़ें ➕';
+  ['c-name','c-phone','c-area','c-subah','c-shaam','c-rate'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('c-off').value = '';
+  document.getElementById('c-edit-id').value = '';
+  clearErrors('c-name-err','c-phone-err','c-rate-err');
+  document.getElementById('customer-modal').classList.add('show');
+}
+
+function openEditCustomer(id) {
+  const c = allCustomers.find(x => x.id === id);
+  if (!c) return;
+  editingCustomerId = id;
+  document.getElementById('customer-modal-title').textContent = 'ग्राहक संपादित करें ✏️';
+  document.getElementById('c-name').value = c.naam || '';
+  document.getElementById('c-phone').value = c.phone || '';
+  document.getElementById('c-area').value = c.area || '';
+  document.getElementById('c-subah').value = c.subah || '';
+  document.getElementById('c-shaam').value = c.shaam || '';
+  document.getElementById('c-rate').value = c.rate || '';
+  document.getElementById('c-off').value = c.off_day || '';
+  document.getElementById('c-edit-id').value = id;
+  clearErrors('c-name-err','c-phone-err','c-rate-err');
+  document.getElementById('customer-modal').classList.add('show');
+}
+
+function closeCustomerModal() { document.getElementById('customer-modal').classList.remove('show'); }
+
+async function saveCustomer() {
+  const naam = document.getElementById('c-name').value.trim();
+  const phone = document.getElementById('c-phone').value.trim();
+  const area = document.getElementById('c-area').value.trim();
+  const subah = parseFloat(document.getElementById('c-subah').value) || 0;
+  const shaam = parseFloat(document.getElementById('c-shaam').value) || 0;
+  const rate = parseFloat(document.getElementById('c-rate').value);
+  const off_day = document.getElementById('c-off').value;
+  clearErrors('c-name-err','c-phone-err','c-rate-err');
+  let valid = true;
+  if (!naam) { showError('c-name-err', 'Naam likhna zaroori hai'); valid = false; }
+  if (phone && !/^\d{10}$/.test(phone)) { showError('c-phone-err', 'Sahi phone number dalein (10 digit)'); valid = false; }
+  if (isNaN(rate) || rate <= 0) { showError('c-rate-err', 'Sahi rate dalein'); valid = false; }
+  if (!valid) return;
+
+  setLoading('save-customer-btn', true);
+  try {
+    const data = { naam, phone, area, subah, shaam, rate, off_day, active: true };
+    if (editingCustomerId) data.id = editingCustomerId;
+    await DS.saveCustomer(data);
+    closeCustomerModal();
+    await renderCustomers();
+    showToast(editingCustomerId ? `${naam} update ho gaya ✅` : `${naam} jod diya! ✅`);
+  } catch(e) {
+    showToast('Save nahi hua ⚠️', true);
+  } finally {
+    setLoading('save-customer-btn', false);
+  }
+}
+
+async function confirmDeleteCustomer(id, naam) {
+  if (confirm(`"${naam}" ko delete karein?\n\nYe action wapas nahi ho sakta.`)) {
+    try {
+      await DS.deleteCustomer(id);
+      await renderCustomers();
+      showToast(`${naam} delete ho gaya 🗑️`);
+    } catch(e) {
+      showToast('Delete nahi hua ⚠️', true);
+    }
+  }
+}
+
+/* =============================================
+   DELIVERY SCREEN
+============================================= */
+async function renderDelivery() {
+  document.getElementById('delivery-date-label').textContent = getHindiDate();
+  document.getElementById('delivery-list').innerHTML = '<div class="skeleton" style="height:100px;margin-bottom:10px;"></div><div class="skeleton" style="height:100px;"></div>';
+  try {
+    deliveryCustomers = await DS.getCustomers();
+    deliveryData = await DS.getDeliveries();
+    displayDeliveryList();
+  } catch(e) {
+    showToast('Delivery data load nahi hua ⚠️', true);
+  }
+}
+
+function displayDeliveryList() {
+  const list = document.getElementById('delivery-list');
+  const todayDay = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
+  if (deliveryCustomers.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">🥛</div><p>Koi grahak nahi. Pehle grahak jodein!</p></div>`;
+    updateProgress(0, 0); return;
+  }
+  let done = 0, total = 0;
+  list.innerHTML = deliveryCustomers.map(c => {
+    const d = deliveryData[c.id] || {};
+    const isChhutti = d.chhutti || (c.off_day === todayDay);
+    const subahDone = !!d.subah;
+    const shaamDone = !!d.shaam;
+    const subahQty = d.subah_qty !== undefined ? d.subah_qty : (c.subah || 0);
+    const shaamQty = d.shaam_qty !== undefined ? d.shaam_qty : (c.shaam || 0);
+    if (!isChhutti) { total++; if (subahDone || shaamDone) done++; }
+    return `
+    <div class="delivery-card${isChhutti?' chhutti':''}" id="dc-${c.id}">
+      <div class="delivery-top">
+        <div>
+          <div class="delivery-name">${escHtml(c.naam)}</div>
+          <div class="delivery-qty">${c.subah?`☀️ ${c.subah}L`:''}${c.subah&&c.shaam?' · ':''}${c.shaam?`🌙 ${c.shaam}L`:''}${isChhutti?' 🏖️ Chhutti':''}</div>
+        </div>
+      </div>
+      <div class="delivery-buttons">
+        ${c.subah>0?`<button class="del-btn subah${subahDone?' done':''}" onclick="toggleDelivery('${c.id}','subah')" ${isChhutti?'disabled':''}>${subahDone?'✅':'☀️'} सुबह</button>`:''}
+        ${c.shaam>0?`<button class="del-btn shaam${shaamDone?' done':''}" onclick="toggleDelivery('${c.id}','shaam')" ${isChhutti?'disabled':''}>${shaamDone?'✅':'🌙'} शाम</button>`:''}
+        <button class="del-btn chhutti-btn${isChhutti?' active':''}" onclick="toggleChhutti('${c.id}')">🏖️ छुट्टी</button>
+      </div>
+      ${!isChhutti&&(subahDone||shaamDone)?`
+      <div class="qty-adjust">
+        <span>वास्तविक:</span>
+        ${c.subah>0?`<label>☀️<input type="number" min="0" step="0.5" value="${subahQty}" onchange="updateQty('${c.id}','subah',this.value)" style="width:55px;margin-left:4px;" /></label>`:''}
+        ${c.shaam>0?`<label>🌙<input type="number" min="0" step="0.5" value="${shaamQty}" onchange="updateQty('${c.id}','shaam',this.value)" style="width:55px;margin-left:4px;" /></label>`:''}
+      </div>`:''}
+    </div>`;
+  }).join('');
+  updateProgress(done, total);
+}
+
+function updateProgress(done, total) {
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  document.getElementById('delivery-progress').style.width = pct + '%';
+  document.getElementById('delivery-progress-label').textContent = `${done} / ${total} done (${pct}%)`;
+}
+
+async function toggleDelivery(customerId, time) {
+  if (!deliveryData[customerId]) deliveryData[customerId] = { subah: false, shaam: false, chhutti: false };
+  const d = deliveryData[customerId];
+  const c = deliveryCustomers.find(x => x.id === customerId);
+  if (time === 'subah') { d.subah = !d.subah; if (d.subah && d.subah_qty === undefined) d.subah_qty = c?.subah || 0; }
+  else { d.shaam = !d.shaam; if (d.shaam && d.shaam_qty === undefined) d.shaam_qty = c?.shaam || 0; }
+  deliveryData[customerId] = d;
+  displayDeliveryList();
+  await DS.saveDelivery(null, customerId, d);
+}
+
+async function toggleChhutti(customerId) {
+  if (!deliveryData[customerId]) deliveryData[customerId] = { subah: false, shaam: false, chhutti: false };
+  deliveryData[customerId].chhutti = !deliveryData[customerId].chhutti;
+  displayDeliveryList();
+  await DS.saveDelivery(null, customerId, deliveryData[customerId]);
+}
+
+async function updateQty(customerId, time, val) {
+  if (!deliveryData[customerId]) return;
+  if (time === 'subah') deliveryData[customerId].subah_qty = parseFloat(val) || 0;
+  else deliveryData[customerId].shaam_qty = parseFloat(val) || 0;
+  await DS.saveDelivery(null, customerId, deliveryData[customerId]);
+}
+
+async function copyTomorrow() {
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  const tKey = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,'0')}-${String(tomorrow.getDate()).padStart(2,'0')}`;
+  try {
+    const customers = await DS.getCustomers();
+    for (const c of customers) {
+      await DS.saveDelivery(tKey, c.id, { subah: false, shaam: false, chhutti: false, subah_qty: c.subah||0, shaam_qty: c.shaam||0 });
+    }
+    showToast('Kal ki schedule taiyaar! ✅');
+  } catch(e) { showToast('Error hua ⚠️', true); }
+}
+
+/* =============================================
+   HISAAB SCREEN
+============================================= */
+async function renderHisaab() {
+  document.getElementById('hisaab-month-label').textContent = getMonthLabel(hisaabMonth);
+  document.getElementById('hisaab-list').innerHTML = '<div class="skeleton" style="height:160px;margin-bottom:10px;"></div>';
+  try {
+    const customers = await DS.getCustomers();
+    const mk = monthKey(hisaabMonth);
+    const payments = await DS.getPayments(mk);
+    const monthDels = await DS.getMonthDeliveries(hisaabMonth.getFullYear(), hisaabMonth.getMonth());
+
+    // Group payments by customer
+    const paidByCustomer = {};
+    const paymentsByCustomer = {};
+    payments.forEach(p => {
+      paidByCustomer[p.customer_id] = (paidByCustomer[p.customer_id] || 0) + (p.paid || 0);
+      if (!paymentsByCustomer[p.customer_id]) paymentsByCustomer[p.customer_id] = [];
+      paymentsByCustomer[p.customer_id].push(p);
+    });
+
+    let totalBill = 0, totalPaid = 0;
+    const list = document.getElementById('hisaab-list');
+
+    if (customers.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="emoji">📊</div><p>Koi grahak nahi.</p></div>`;
+      return;
+    }
+
+    list.innerHTML = customers.map(c => {
+      const litres = monthDels[c.id]?.litres || 0;
+      const bill = litres * (c.rate || 0);
+      const paid = paidByCustomer[c.id] || 0;
+      const balance = bill - paid;
+      totalBill += bill; totalPaid += paid;
+      const balClass = balance > 0 ? '' : ' paid';
+      const balLabel = balance > 0 ? '⚠️ बाकी' : '✅ क्लियर';
+
+      // Payment history rows
+      const pHistory = (paymentsByCustomer[c.id] || []).map(p => `
+        <div class="payment-item">
+          <span class="p-amt">${formatRupees(p.paid)}</span>
+          <span class="p-note">${escHtml(p.note||'')}</span>
+          <button class="p-del" onclick="deletePaymentEntry('${p.id}')">🗑️</button>
+        </div>`).join('');
+
+      return `
+      <div class="hisaab-card">
+        <div class="hisaab-name">${escHtml(c.naam)}</div>
+        <div class="hisaab-row"><span class="label">🥛 कुल दूध</span><span class="value">${formatLitres(litres)}</span></div>
+        <div class="hisaab-row"><span class="label">💰 कुल बिल</span><span class="value">${formatRupees(bill)}</span></div>
+        <div class="hisaab-row"><span class="label">✅ जमा</span><span class="value" style="color:var(--green)">${formatRupees(paid)}</span></div>
+        ${pHistory ? `<div class="payment-history">${pHistory}</div>` : ''}
+        <div class="balance-row${balClass}">
+          <span class="label">${balLabel}</span>
+          <span class="value">${balance > 0 ? formatRupees(balance) : formatRupees(0)}</span>
+        </div>
+        <div class="hisaab-actions">
+          <button class="btn btn-sm btn-wa" onclick="sendWhatsAppBill('${c.id}','${escHtml(c.naam)}','${c.phone||''}',${litres},${bill},${paid},${balance})">💬 WhatsApp</button>
+          <button class="btn btn-sm btn-primary" onclick="openPaymentModal('${c.id}','${escHtml(c.naam)}')">💰 Payment Mili</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('monthly-summary-card').innerHTML = `
+      <div class="ms-title">📊 ${getMonthLabel(hisaabMonth)} — Summary</div>
+      <div class="ms-row"><span class="ml">💰 Total Bill</span><span class="mv">${formatRupees(totalBill)}</span></div>
+      <div class="ms-row"><span class="ml">✅ Mila</span><span class="mv">${formatRupees(totalPaid)}</span></div>
+      <div class="ms-row"><span class="ml">⚠️ Baki</span><span class="mv" style="color:#FBB96B;">${formatRupees(Math.max(0,totalBill-totalPaid))}</span></div>`;
+  } catch(e) {
+    showToast('Hisaab load nahi hua ⚠️', true);
+  }
+}
+
+function changeMonth(delta) {
+  hisaabMonth = new Date(hisaabMonth.getFullYear(), hisaabMonth.getMonth()+delta, 1);
+  renderHisaab();
+}
+
+function sendWhatsAppBill(id, naam, phone, litres, bill, paid, balance) {
+  const month = getMonthLabel(hisaabMonth);
+  const msg = `Namaste ${naam} ji 🙏\n\n*${month} ka Doodh Bill*\nKul Doodh: ${formatLitres(litres)}\nKul Rakam: ${formatRupees(bill)}\nJama: ${formatRupees(paid)}\n*Baki: ${formatRupees(balance)}*\n\nPlease payment karein 🙏\n— ${profile.naam||'DairyDost'}`;
+  window.open(`https://wa.me/${phone?'91'+phone:''}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+async function openPaymentModal(id, naam) {
+  payingCustomerId = id;
+  document.getElementById('payment-modal-name').textContent = naam;
+  document.getElementById('payment-amount').value = '';
+  document.getElementById('payment-note').value = '';
+  clearError('payment-err');
+
+  // Show existing payments this month
+  const mk = monthKey(hisaabMonth);
+  const payments = await DS.getPayments(mk);
+  const myPayments = payments.filter(p => p.customer_id === id);
+  const total = myPayments.reduce((s, p) => s + (p.paid||0), 0);
+  document.getElementById('payment-history-section').innerHTML = myPayments.length ? `
+    <div style="font-size:12px;color:var(--gray-600);margin-bottom:6px;">Is mahine ki payments (Total: ${formatRupees(total)})</div>
+    ${myPayments.map(p => `
+      <div class="payment-item">
+        <span class="p-amt">${formatRupees(p.paid)}</span>
+        <span class="p-note">${escHtml(p.note||'')}</span>
+        <button class="p-del" onclick="deletePaymentEntry('${p.id}')">🗑️</button>
+      </div>`).join('')}` : '';
+
+  document.getElementById('payment-modal').classList.add('show');
+}
+
+function closePaymentModal() { document.getElementById('payment-modal').classList.remove('show'); }
+
+async function savePaymentEntry() {
+  const amt = parseFloat(document.getElementById('payment-amount').value);
+  const note = document.getElementById('payment-note').value.trim();
+  clearError('payment-err');
+  if (isNaN(amt) || amt <= 0) { showError('payment-err', 'Sahi amount dalein'); return; }
+  setLoading('save-payment-btn', true);
+  try {
+    const mk = monthKey(hisaabMonth);
+    await DS.addPayment(mk, payingCustomerId, amt, note);
+    closePaymentModal();
+    await renderHisaab();
+    showToast(`${formatRupees(amt)} payment save ho gayi! ✅`);
+  } catch(e) {
+    showToast('Payment save nahi hua ⚠️', true);
+  } finally {
+    setLoading('save-payment-btn', false);
+  }
+}
+
+async function deletePaymentEntry(paymentId) {
+  if (!confirm('Ye payment entry delete karein?')) return;
+  try {
+    await DS.deletePayment(paymentId);
+    closePaymentModal();
+    await renderHisaab();
+    showToast('Payment entry delete ho gayi 🗑️');
+  } catch(e) {
+    showToast('Delete nahi hua ⚠️', true);
+  }
+}
+
+async function exportSummary() {
+  const customers = await DS.getCustomers();
+  const mk = monthKey(hisaabMonth);
+  const payments = await DS.getPayments(mk);
+  const monthDels = await DS.getMonthDeliveries(hisaabMonth.getFullYear(), hisaabMonth.getMonth());
+  const paidByCustomer = {};
+  payments.forEach(p => { paidByCustomer[p.customer_id] = (paidByCustomer[p.customer_id]||0) + (p.paid||0); });
+
+  let text = `=== ${profile.naam||'DairyDost'} — ${getMonthLabel(hisaabMonth)} ka Hisaab ===\n\n`;
+  let totalBill = 0, totalPaid = 0;
+  customers.forEach(c => {
+    const litres = monthDels[c.id]?.litres || 0;
+    const bill = litres * (c.rate||0);
+    const paid = paidByCustomer[c.id] || 0;
+    totalBill += bill; totalPaid += paid;
+    text += `${c.naam}\n  Doodh: ${formatLitres(litres)} | Bill: ${formatRupees(bill)} | Jama: ${formatRupees(paid)} | Baki: ${formatRupees(bill-paid)}\n`;
+  });
+  text += `\n--- TOTAL ---\nBill: ${formatRupees(totalBill)} | Mila: ${formatRupees(totalPaid)} | Baki: ${formatRupees(Math.max(0,totalBill-totalPaid))}\nGenerated by DairyDost 🥛`;
+  if (navigator.share) navigator.share({ title: `${getMonthLabel(hisaabMonth)} Hisaab`, text });
+  else navigator.clipboard.writeText(text).then(() => showToast('Summary copy ho gayi! 📋'));
+}
+
+/* =============================================
+   SETTINGS
+============================================= */
+function openSettings() {
+  document.getElementById('s-name').value = profile.naam || '';
+  document.getElementById('s-phone').value = profile.phone || '';
+  document.getElementById('referral-code-display').textContent = (profile.phone||'------').substring(0,6);
+  document.getElementById('settings-modal').classList.add('show');
+}
+function closeSettings() { document.getElementById('settings-modal').classList.remove('show'); }
+
+async function saveProfile() {
+  const naam = document.getElementById('s-name').value.trim();
+  const phone = document.getElementById('s-phone').value.trim();
+  if (!naam) { showToast('Naam zaroori hai ⚠️', true); return; }
+  try {
+    await DS.saveProfile({ naam, phone });
+    profile = { naam, phone };
+    closeSettings();
+    renderHome();
+    showToast('Profile save ho gayi! ✅');
+  } catch(e) { showToast('Save nahi hua ⚠️', true); }
+}
+
+function shareReferral() {
+  const code = (profile.phone||'------').substring(0,6);
+  const msg = `Bhai, main DairyDost use kar raha hoon apne grahakein manage karne ke liye. Bahut kaam ka hai!\n\nMere referral code se join karo: ${code}\nApp: ${window.location.href}\n\nMujhe ek mahina free milega 🙏`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+/* =============================================
+   PWA SETUP
+============================================= */
+const manifestData = { name:"DairyDost", short_name:"DairyDost", description:"Doodhiye ka digital register", start_url:"./", display:"standalone", background_color:"#FFFFFF", theme_color:"#1A56DB", orientation:"portrait", icons:[{src:"icon-192.png",sizes:"192x192",type:"image/png"}] };
+try { const blob = new Blob([JSON.stringify(manifestData)],{type:'application/json'}); document.querySelector('link[rel="manifest"]').href = URL.createObjectURL(blob); } catch(e) {}
+
+if ('serviceWorker' in navigator) {
+  const swCode = `const CACHE='dairydost-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/'])));self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(cached=>{const fresh=fetch(e.request).then(res=>{if(res&&res.status===200){const clone=res.clone();caches.open(CACHE).then(c=>c.put(e.request,clone));}return res;}).catch(()=>cached);return cached||fresh;}));});`;
+  try { navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode],{type:'application/javascript'}))).catch(()=>{}); } catch(e) {}
+}
+
+/* =============================================
+   BOOT
+============================================= */
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const savedProfile = await DS.getProfile();
+    document.getElementById('loading-screen').classList.add('hide');
+    if (savedProfile && savedProfile.naam) {
+      profile = savedProfile;
+      renderHome();
+    } else {
+      showOnboarding();
+    }
+  } catch(e) {
+    document.getElementById('loading-screen').classList.add('hide');
+    showToast('Supabase connect nahi hua ⚠️', true);
+    showOnboarding();
+  }
+});
+</script>
+</body>
+</html>
